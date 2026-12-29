@@ -8479,7 +8479,7 @@ __metadata:
     react: ^19.2.7
     react-native: ^0.86.0
     react-native-builder-bob: ^0.43.0
-    react-native-mapsforge-vtm: ^0.9.0
+    react-native-mapsforge-vtm: ^0.11.0
     react-native-mapsforge-vtm-ext-grib: "workspace:*"
   languageName: unknown
   linkType: soft
@@ -8524,9 +8524,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"react-native-mapsforge-vtm@npm:^0.9.0":
-  version: 0.9.0
-  resolution: "react-native-mapsforge-vtm@npm:0.9.0"
+"react-native-mapsforge-vtm@npm:^0.11.0":
+  version: 0.11.0
+  resolution: "react-native-mapsforge-vtm@npm:0.11.0"
   dependencies:
     lodash-es: ^4.17.21
   peerDependencies:
@@ -8539,7 +8539,7 @@ __metadata:
       optional: true
     react-native-worklets:
       optional: true
-  checksum: 000bb174c3c0ef5a7bcee1ab842c2fc7d1183e96eaa0b3646ca88cd39aeda7fb9a2a08202ee58c0c8a96478b869f09600c0a4daa15653e531fae244ac92764c7
+  checksum: 0482909e9baedd6f33f336583d87ec5250db23f8f244ec381a11b6087fe94bdc056e0b6c51ef4a3dc26098af30eb9674ef761ddd5557940571e4ce872b7de7cd
   languageName: node
   linkType: hard
 
