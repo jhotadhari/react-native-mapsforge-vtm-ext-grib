@@ -44,6 +44,10 @@ interface SetTimeIndexParams {
 }
 
 export type WeatherOverlayProps = {
+	/**
+	 * Where the JSON weather grid comes from: a URL (`http://`, `https://`), or a
+	 * file on the device (absolute path, `file://` or `content://`).
+	 */
 	dataUrl?: string;
 	parameter?: string;
 	timeIndex?: number;

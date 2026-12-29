@@ -12,19 +12,14 @@ import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.NativeWeatherOverlaySpe
 import org.oscim.android.MapView;
 import org.oscim.layers.tile.bitmap.BitmapTileLayer;
 
+import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.data.WeatherGridLoader;
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.tiles.WeatherGridData;
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.tiles.WeatherTileSource;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 // These are public classes in the parent library react-native-mapsforge-vtm
 import com.jhotadhari.reactnative.mapsforge.vtm.Utils;
@@ -36,23 +31,22 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
     private final LayerHelper layerHelper;
     private final LayerZoomBoundsHelper zoomBoundsHelper;
 
-    // In-memory cache of parsed grid data, keyed by dataUrl + "|" + parameter + "|" + timeIndex.
-    // LRU eviction with a reasonable cap — each grid is ~128 KB+, and unbounded
-    // retention across URL/parameter/timestep combinations would cause OOM.
-    private static final int MAX_GRID_CACHE_SIZE = 32;
-    private final Map<String, WeatherGridData> gridCache = new LinkedHashMap<String, WeatherGridData>(
-            16, 0.75f, true  // access-order for LRU
-    ) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, WeatherGridData> eldest) {
-            return size() > MAX_GRID_CACHE_SIZE;
-        }
-    };
+    // Reads and parses weather data. One thread, because the loader isn't
+    // thread-safe, and so that layers with the same source read it only once.
+    private final ExecutorService loadExecutor = Executors.newSingleThreadExecutor();
+    private final WeatherGridLoader gridLoader;
 
     public WeatherOverlay(ReactApplicationContext reactContext) {
         super(reactContext);
         layerHelper = new LayerHelper(this, reactContext);
         zoomBoundsHelper = new LayerZoomBoundsHelper(this, reactContext);
+        gridLoader = new WeatherGridLoader(reactContext.getContentResolver());
+    }
+
+    @Override
+    public void invalidate() {
+        loadExecutor.shutdownNow();
+        super.invalidate();
     }
 
     @NonNull
@@ -110,24 +104,46 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
             int zoomMax = Utils.rMapHasKey(params, "zoomMax")
                 ? params.getInt("zoomMax") : (int) defaults.get("zoomMax");
 
-            // Load grid data (cached in memory after first load).
-            // Include timeIndex in the key so different timesteps of the
-            // same URL+parameter are cached independently.
-            String cacheKey = dataUrl + "|" + parameter + "|" + timeIndex;
-            WeatherGridData gridData = gridCache.get(cacheKey);
-            if (gridData == null) {
-                gridData = fetchAndParseGridData(dataUrl, parameter, timeIndex);
-                gridCache.put(cacheKey, gridData);
-            }
+            // Load in the background, then continue on this thread.
+            loadExecutor.execute(() -> {
+                try {
+                    WeatherGridData gridData = gridLoader.load(dataUrl, timeIndex, parameter);
+                    WeatherTileSource tileSource = new WeatherTileSource(
+                        zoomMin, zoomMax, gridData, parameter, timeIndex, colorMap
+                    );
+                    getReactApplicationContext().runOnNativeModulesQueueThread(
+                        () -> addLayer(tileSource, (float) opacity, params, promise)
+                    );
+                } catch (Exception | OutOfMemoryError e) {
+                    e.printStackTrace();
+                    Utils.promiseReject(promise,
+                        "Failed to load weather data from " + dataUrl + ": " + e);
+                }
+            });
 
-            // Create the tile source (HillshadingTileSource pattern).
-            WeatherTileSource tileSource = new WeatherTileSource(
-                zoomMin, zoomMax, gridData, parameter, timeIndex, colorMap
+        } catch (Exception e) {
+            e.printStackTrace();
+            Utils.promiseReject(promise, e.getMessage());
+        }
+    }
+
+    private void addLayer(
+        WeatherTileSource tileSource, float opacity, ReadableMap params, Promise promise
+    ) {
+        try {
+            // The map may be gone since the loading started.
+            MapView mapView = Utils.getMapView(
+                getReactApplicationContext(),
+                params.getInt("nativeNodeHandle")
             );
+            if (null == mapView) {
+                Utils.promiseReject(promise, "Unable to find mapView");
+                return;
+            }
 
             // Create the bitmap tile layer.
             BitmapTileLayer layer = new BitmapTileLayer(
-                mapView.map(), tileSource, (float) opacity
+                mapView.map(), tileSource, opacity
             );
 
             // Add to map via the async helper.
@@ -249,95 +265,6 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
         } catch (Exception e) {
             e.printStackTrace();
             Utils.promiseReject(promise, e.getMessage());
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // Data loading
-    // ------------------------------------------------------------------
-
-    /**
-     * Fetches a JSON weather grid from a URL and parses it.
-     *
-     * <p>Expected JSON format:
-     * <pre>
-     * {
-     *   "parameter": "WIND",
-     *   "unit": "m/s",
-     *   "timeSteps": [{
-     *     "validTime": "2026-07-03T00:00:00Z",
-     *     "minLat": 48.0, "maxLat": 52.0,
-     *     "minLng": -2.0, "maxLng": 3.0,
-     *     "ni": 20, "nj": 16,
-     *     "values": [0.5, 1.2, ...]
-     *   }]
-     * }
-     * </pre>
-     */
-    private WeatherGridData fetchAndParseGridData(
-        String dataUrl, String parameter, int timeIndex
-    ) {
-        HttpURLConnection connection = null;
-        try {
-            URL url = new URL(dataUrl);
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(10000);
-
-            BufferedReader reader = new BufferedReader(
-                new InputStreamReader(connection.getInputStream(), "UTF-8")
-            );
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line);
-            }
-            reader.close();
-
-            JSONObject root = new JSONObject(sb.toString());
-
-            String param = root.optString("parameter", parameter);
-            String unit = root.optString("unit", "");
-
-            JSONArray timeSteps = root.getJSONArray("timeSteps");
-            if (timeIndex < 0 || timeIndex >= timeSteps.length()) {
-                throw new IllegalArgumentException(
-                    "timeIndex " + timeIndex + " out of range [0, " + (timeSteps.length() - 1) + "]"
-                );
-            }
-
-            JSONObject step = timeSteps.getJSONObject(timeIndex);
-
-            double minLat = step.getDouble("minLat");
-            double maxLat = step.getDouble("maxLat");
-            double minLng = step.getDouble("minLng");
-            double maxLng = step.getDouble("maxLng");
-            int ni = step.getInt("ni");
-            int nj = step.getInt("nj");
-
-            JSONArray valuesArr = step.getJSONArray("values");
-            float[] values = new float[valuesArr.length()];
-            for (int i = 0; i < valuesArr.length(); i++) {
-                if (valuesArr.isNull(i)) {
-                    values[i] = Float.NaN;
-                } else {
-                    values[i] = (float) valuesArr.getDouble(i);
-                }
-            }
-
-            return new WeatherGridData(
-                minLat, maxLat, minLng, maxLng, ni, nj, values, param, unit
-            );
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to load weather data from " + dataUrl + ": " + e.toString()
-            );
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
         }
     }
 }

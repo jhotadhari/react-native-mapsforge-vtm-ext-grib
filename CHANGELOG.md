@@ -7,12 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Weather data from a file** — `dataUrl` also takes an absolute path, `file://` or `content://`.
+
 ### Changed
 
+- **Loading no longer blocks other native modules** — weather data is read in the background.
+- **A file is read once for all its time steps**, not again for each of them. Up to 32 MB of
+  grids stay in memory.
+- **A grid whose `values` don't match `ni * nj` is rejected** with an error message.
 - **`react-native-mapsforge-vtm` peer dependency bumped to `^0.11.0`** (breaking).
 
 ### Fixed
 
+- **A new `dataUrl` after a failed load, or while loading, is no longer ignored.** The same goes
+  for the other props that need a new layer, such as `timeIndex`.
+- **An inline `onError` no longer recreates the layer** on every render.
 - **vtm is no longer bundled** — the extension brought its own vtm 0.29.0 into the
   app, next to the version of `react-native-mapsforge-vtm`. It now only compiles
   against vtm and uses the parent's version at runtime.

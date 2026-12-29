@@ -1,4 +1,11 @@
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import {
+	Pressable,
+	StyleSheet,
+	Text,
+	useWindowDimensions,
+	View,
+} from 'react-native';
 import {
 	LayerBitmapTile,
 	LayerScalebar,
@@ -9,22 +16,25 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 /**
  * Weather overlay example.
  *
- * Before running, serve the sample data file so the native module can fetch it:
+ * Shows the sample data from a file. A tap on the box in the corner switches
+ * to the same data from a URL. For that, serve it on your computer:
  *   cd example/data && python3 -m http.server 8000
- *
- * Then point DATA_URL at the served file. For a physical device, forward the
- * port with adb and use the device loopback:
+ * and forward the port to a physical device:
  *   adb reverse tcp:8000 tcp:8000
- * (or set it to your machine's IP / 10.0.2.2 for the Android emulator host loopback).
+ * (or use your machine's IP / 10.0.2.2 for the Android emulator host loopback).
  */
+// MainApplication.kt copies the sample data there.
+const DATA_FILE =
+	'/data/data/com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.example/files/sample-wind.json';
 // const DATA_URL = 'http://10.0.2.2:8000/sample-wind.json';	// emulator
-const DATA_URL = 'http://127.0.0.1:8000/sample-wind.json';	// physical device via adb reverse
+const DATA_URL = 'http://127.0.0.1:8000/sample-wind.json'; // physical device via adb reverse
 
 // Central Germany — the sample wind data covers 48-54°N, 6-14°E
 const defaultCenter: [number, number] = [10, 51];
 
 export default function App() {
 	const { width, height } = useWindowDimensions();
+	const [isFile, setIsFile] = useState(true);
 
 	return (
 		<View style={styles.container}>
@@ -36,24 +46,31 @@ export default function App() {
 			>
 				<LayerBitmapTile />
 				<WeatherOverlay
-					dataUrl={DATA_URL}
+					dataUrl={isFile ? DATA_FILE : DATA_URL}
 					parameter="WIND"
 					timeIndex={0}
 					colorMap="wind"
 					opacity={0.7}
 					onError={(err) => {
-						console.warn('WeatherOverlay error:', err?.userInfo?.errorMsg ?? err);
+						console.warn(
+							'WeatherOverlay error:',
+							err?.userInfo?.errorMsg ?? err
+						);
 					}}
 				/>
 				<LayerScalebar />
 			</MapContainer>
 
-			<View style={styles.overlay}>
+			<Pressable
+				style={styles.overlay}
+				onPress={() => setIsFile((value) => !value)}
+			>
 				<Text style={styles.text}>WIND @ surface</Text>
 				<Text style={styles.hint}>
-					Serve data: python3 -m http.server 8000
+					{isFile ? 'From a file' : 'From a URL (needs a server)'},
+					tap to switch
 				</Text>
-			</View>
+			</Pressable>
 		</View>
 	);
 }

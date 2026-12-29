@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 
 /**
  * Internal dependencies
@@ -100,6 +100,17 @@ const WeatherOverlay = ({
 
 	useSceneUuidBinding(anchorUid, uuid);
 
+	const uuidRef = useRef(uuid);
+	uuidRef.current = uuid;
+	const isFirstRunRef = useRef(true);
+	// Their identity changes with onError. As refs they don't re-run the effect
+	// below: with an inline onError, every render would create a new layer, and
+	// a failing load could repeat endlessly.
+	const triggerRemoveRef = useRef(triggerRemove);
+	triggerRemoveRef.current = triggerRemove;
+	const triggerCreateRef = useRef(triggerCreate);
+	triggerCreateRef.current = triggerCreate;
+
 	// Update enabledZoomMin/enabledZoomMax in place.
 	useEffect(() => {
 		if (nativeNodeHandle && uuid) {
@@ -146,9 +157,18 @@ const WeatherOverlay = ({
 	// timeIndex is included here because changing it requires a fresh data
 	// fetch and tile source — same as dataUrl or parameter changes.
 	useEffect(() => {
-		triggerRemove({ triggerOnRemove: false }).then((success) => {
-			if (success) {
-				triggerCreate({
+		// The first create is done by useNativeLayerLifecycle.
+		if (isFirstRunRef.current) {
+			isFirstRunRef.current = false;
+			return;
+		}
+		// false: the last create is still loading, or it failed (e.g. a wrong
+		// path). There is nothing to remove then, but the new props still need
+		// a layer. If the old create finishes later, the lifecycle discards it.
+		const isPendingOrFailed = uuidRef.current === false;
+		triggerRemoveRef.current({ triggerOnRemove: false }).then((success) => {
+			if (success || isPendingOrFailed) {
+				triggerCreateRef.current({
 					triggerOnCreate: false,
 					triggerOnChange: true,
 				});
@@ -161,8 +181,6 @@ const WeatherOverlay = ({
 		colorMap,
 		zoomMin,
 		zoomMax,
-		triggerRemove,
-		triggerCreate,
 	]);
 
 	return anchorElement;

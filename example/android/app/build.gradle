@@ -78,6 +78,10 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.example"
+
+    // The sample data, MainApplication copies it to a file.
+    sourceSets.main.assets.srcDirs += ["../../data"]
+
     defaultConfig {
         applicationId "com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.example"
         minSdkVersion rootProject.ext.minSdkVersion
