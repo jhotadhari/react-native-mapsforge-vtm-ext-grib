@@ -12,7 +12,7 @@ temperature, pressure, precipitation, waves) as colored overlays on offline vect
 The parent library lives at `../react-native-mapsforge-vtm` (sibling directory). This extension
 was built as the first external consumer of the parent library's layer-type extension points —
 `MapHandleContext`, `useLayerAnchor`, `useSceneUuidBinding`, and `useNativeLayerLifecycle` —
-which were exported specifically to enable this library. It targets `react-native-mapsforge-vtm@^0.9.0`
+which were exported specifically to enable this library. It targets `react-native-mapsforge-vtm@^0.11.0`
 (the scene-based ordering architecture).
 
 ## Common commands
@@ -168,7 +168,7 @@ automatically since it uses the parent's `useMapPosition`.
 - **No real iOS implementation.** The `ios/` stub exists because codegen requires it, but
   there is no iOS rendering backend. All native code is under `android/`.
 - **JSON data format only.** The library doesn't parse GRIB (see `DECISIONS.md`).
-- **The parent library must be `react-native-mapsforge-vtm@^0.9.0`** — it exports the scene-model
+- **The parent library must be `react-native-mapsforge-vtm@^0.11.0`** — it exports the scene-model
   extension points (`MapHandleContext`, `useLayerAnchor`, `useSceneUuidBinding`,
   `useNativeLayerLifecycle`) and the fractional-zoom fix (`getZoom()` instead of `getZoomLevel()`
   in `MapFragment.java`).
