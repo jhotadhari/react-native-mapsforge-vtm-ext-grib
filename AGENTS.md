@@ -184,5 +184,5 @@ automatically since it uses the parent's `useMapPosition`.
 
 See `DECISIONS.md` for what is decided. The biggest gaps:
 - Time animation uses the reanimated hook but doesn't wire it to dual-layer crossfade
-- No custom vtm `Layer` subclass — tile-based only
+- No vtm layer with its own rendering — tile-based only
 - No wind particles, barbs, or contours

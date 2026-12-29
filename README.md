@@ -55,7 +55,7 @@ const windRef = useRef<WeatherOverlayRef>(null);
 - `value` is interpolated between the grid points, like the colors, and not rounded. It is `null` where there is no
   data: outside the grid, or next to a missing value.
 - The result is `null` instead of an object while there is no layer: the data is still loading, it failed to load, or
-  the layer is being recreated for another `timeIndex`.
+  the layer is being recreated because a prop such as `timeIndex` or `dataUrl` changed.
 - A layer has one parameter. For several, give each layer its own `ref` and ask all of them.
 
 ## JSON Data Format

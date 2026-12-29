@@ -70,8 +70,8 @@ export interface WeatherOverlayRef {
 	 * is hidden because of the zoom level.
 	 *
 	 * Resolves with `null` while there is no layer: the data is still loading,
-	 * it failed to load, or the layer is being recreated for another
-	 * `timeIndex`.
+	 * it failed to load, or the layer is being recreated because a prop such as
+	 * `timeIndex` or `dataUrl` changed.
 	 */
 	getValueAt(lng: number, lat: number): Promise<WeatherValue | null>;
 }
