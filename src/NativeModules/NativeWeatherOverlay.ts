@@ -1,7 +1,8 @@
+import type { Ref } from 'react';
 import type { TurboModule } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
 import type { Double, Int32 } from 'react-native/Libraries/Types/CodegenTypes';
-import type { ErrorBase, ResponseBase } from '../types';
+import type { ErrorBase, ResponseBase, WeatherOverlayRef } from '../types';
 
 export interface ModuleParams {
 	dataUrl?: string;
@@ -43,7 +44,22 @@ interface SetTimeIndexParams {
 	timeIndex: Int32;
 }
 
+interface GetValueAtParams {
+	nativeNodeHandle: Int32;
+	uuid: string;
+	lng: Double;
+	lat: Double;
+}
+
+// Same as WeatherValue in types.ts: codegen can't follow imports.
+interface GetValueAtResponse {
+	value: Double | null;
+	unit: string;
+}
+
 export type WeatherOverlayProps = {
+	/** To read values, see `WeatherOverlayRef`. */
+	ref?: Ref<WeatherOverlayRef>;
 	/**
 	 * Where the JSON weather grid comes from: a URL (`http://`, `https://`), or a
 	 * file on the device (absolute path, `file://` or `content://`).
@@ -73,6 +89,7 @@ export interface Spec extends TurboModule {
 	): Promise<string>;
 	setOpacity(params: SetOpacityParams): Promise<string>;
 	setTimeIndex(params: SetTimeIndexParams): Promise<string>;
+	getValueAt(params: GetValueAtParams): Promise<GetValueAtResponse | null>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('WeatherOverlay');

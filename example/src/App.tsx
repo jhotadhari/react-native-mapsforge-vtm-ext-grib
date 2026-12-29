@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
 	Pressable,
 	StyleSheet,
@@ -10,13 +10,18 @@ import {
 	LayerBitmapTile,
 	LayerScalebar,
 	MapContainer,
+	type MapContainerProps,
 } from 'react-native-mapsforge-vtm';
-import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
+import {
+	WeatherOverlay,
+	type WeatherOverlayRef,
+} from 'react-native-mapsforge-vtm-ext-grib';
 
 /**
  * Weather overlay example.
  *
- * Shows the sample data from a file. A tap on the box in the corner switches
+ * Shows the sample data from a file. A tap on the map shows the value at that
+ * place, "no data" outside the grid. A tap on the box in the corner switches
  * to the same data from a URL. For that, serve it on your computer:
  *   cd example/data && python3 -m http.server 8000
  * and forward the port to a physical device:
@@ -35,6 +40,27 @@ const defaultCenter: [number, number] = [10, 51];
 export default function App() {
 	const { width, height } = useWindowDimensions();
 	const [isFile, setIsFile] = useState(true);
+	const weatherRef = useRef<WeatherOverlayRef>(null);
+	const [valueText, setValueText] = useState('Tap on the map for a value');
+
+	const showValue: MapContainerProps['onTap'] = async ({ nativeEvent }) => {
+		const { lng, lat } = nativeEvent;
+		const place = `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+		try {
+			const result = await weatherRef.current?.getValueAt(lng, lat);
+			if (!result) {
+				setValueText(`${place}: not loaded`);
+			} else if (result.value === null) {
+				setValueText(`${place}: no data`);
+			} else {
+				setValueText(
+					`${place}: ${result.value.toFixed(1)} ${result.unit}`
+				);
+			}
+		} catch (err) {
+			console.warn('getValueAt error:', err);
+		}
+	};
 
 	return (
 		<View style={styles.container}>
@@ -43,9 +69,11 @@ export default function App() {
 				height={height}
 				center={defaultCenter}
 				zoomLevel={6}
+				onTap={showValue}
 			>
 				<LayerBitmapTile />
 				<WeatherOverlay
+					ref={weatherRef}
 					dataUrl={isFile ? DATA_FILE : DATA_URL}
 					parameter="WIND"
 					timeIndex={0}
@@ -66,6 +94,7 @@ export default function App() {
 				onPress={() => setIsFile((value) => !value)}
 			>
 				<Text style={styles.text}>WIND @ surface</Text>
+				<Text style={styles.value}>{valueText}</Text>
 				<Text style={styles.hint}>
 					{isFile ? 'From a file' : 'From a URL (needs a server)'},
 					tap to switch
@@ -93,6 +122,11 @@ const styles = StyleSheet.create({
 		color: '#fff',
 		fontSize: 14,
 		fontWeight: '600',
+	},
+	value: {
+		color: '#fff',
+		fontSize: 14,
+		marginTop: 4,
 	},
 	hint: {
 		color: '#aaa',

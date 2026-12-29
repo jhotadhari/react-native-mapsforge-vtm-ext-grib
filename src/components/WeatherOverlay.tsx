@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useImperativeHandle, useRef } from 'react';
 
 /**
  * Internal dependencies
@@ -23,6 +23,7 @@ import {
 } from 'react-native-mapsforge-vtm';
 
 const WeatherOverlay = ({
+	ref,
 	dataUrl,
 	parameter,
 	timeIndex,
@@ -109,6 +110,22 @@ const WeatherOverlay = ({
 	triggerRemoveRef.current = triggerRemove;
 	const triggerCreateRef = useRef(triggerCreate);
 	triggerCreateRef.current = triggerCreate;
+
+	useImperativeHandle(
+		ref,
+		() => ({
+			getValueAt: async (lng, lat) =>
+				nativeNodeHandle && uuidRef.current
+					? WeatherOverlayModule.getValueAt({
+							nativeNodeHandle,
+							uuid: uuidRef.current,
+							lng,
+							lat,
+						})
+					: null,
+		}),
+		[nativeNodeHandle]
+	);
 
 	// Update enabledZoomMin/enabledZoomMax in place.
 	useEffect(() => {
