@@ -87,7 +87,8 @@ git clone https://github.com/jhotadhari/react-native-mapsforge-vtm-ext-grib
 cd react-native-mapsforge-vtm-ext-grib
 yarn install
 
-# Build and run it on a connected device:
+# Build the library (again after every change in src/), then the example on a connected device:
+yarn prepare
 yarn example android
 
 # The example shows sample data from a file. To try a URL, serve the same data:
