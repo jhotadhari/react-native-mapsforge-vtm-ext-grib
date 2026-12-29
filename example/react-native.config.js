@@ -12,11 +12,5 @@ module.exports = {
         android: {},
       },
     },
-    'react-native-mapsforge-vtm': {
-      root: path.join(__dirname, '../../react-native-mapsforge-vtm'),
-      platforms: {
-        android: {},
-      },
-    },
   },
 };
