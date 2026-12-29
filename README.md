@@ -77,8 +77,7 @@ git clone https://github.com/jhotadhari/react-native-mapsforge-vtm-ext-grib
 cd react-native-mapsforge-vtm-ext-grib
 yarn install
 
-# Development (with yalc-linked react-native-mapsforge-vtm):
-cd example && yalc link react-native-mapsforge-vtm && cd ..
+# Build and run it on a connected device:
 yarn example android
 
 # Serve sample weather data for the example:

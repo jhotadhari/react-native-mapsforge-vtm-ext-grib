@@ -182,16 +182,15 @@ module.exports = {
 
 ## 8. Metro config — watchFolders
 
-Both the extension's root and the parent library's dev directory must be in
-`watchFolders` so file changes are detected:
+The extension's root must be in `watchFolders` so file changes are detected. The
+parent library comes from npm, so its clone is not needed:
 
 ```js
 const root = path.resolve(__dirname, '..');
-const parentRoot = path.resolve(__dirname, '../../react-native-mapsforge-vtm');
 
 module.exports = {
   ...config,
-  watchFolders: [...(config.watchFolders ?? []), root, parentRoot],
+  watchFolders: [...(config.watchFolders ?? []), root],
 };
 ```
 
@@ -238,7 +237,7 @@ When scaffolding a new vtm extension example:
 - [ ] `android/build.gradle` — `compileOnly project(':react-native-mapsforge-vtm')`
 - [ ] `android/CMakeLists.txt` — wrapper that includes `generated/jni/`
 - [ ] `react-native.config.js` — `cmakeListsPath: 'CMakeLists.txt'` in android platform
-- [ ] `example/metro.config.js` — watchFolders includes root + parent dev dir
+- [ ] `example/metro.config.js` — watchFolders includes root
 - [ ] `example/tsconfig.json` — `react-jsx`, `paths`, `include` both src dirs
 - [ ] Library linked in example (yalc `file:.yalc/...` or workspace symlink)
 - [ ] Delete `example/android/build/generated/autolinking/` to regenerate autolinking
