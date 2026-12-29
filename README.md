@@ -23,7 +23,7 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 </MapContainer>
 ```
 
-## Features (Phase 1 — Static Overlay)
+## Features
 
 - Colored grid overlay from pre-processed JSON weather data
 - 6 built-in color ramps: `temperature`, `wind`, `pressure`, `rainfall`, `waves`, `grayscale`
@@ -59,7 +59,7 @@ The `dataUrl` should point to a JSON file with this structure:
 - `ni`: number of grid points in the longitude direction.
 - `nj`: number of grid points in the latitude direction.
 
-Use [`@weacast/grib2json`](https://www.npmjs.com/package/@weacast/grib2json) for server-side GRIB→JSON conversion. On-device GRIB parsing (via JGribX) is planned for Phase 5.
+Use [`@weacast/grib2json`](https://www.npmjs.com/package/@weacast/grib2json) for server-side GRIB→JSON conversion.
 
 ## Installation
 
@@ -104,14 +104,7 @@ WeatherGridData (in-memory)
 
 ## Roadmap
 
-| Phase | Feature | Status |
-|---|---|---|
-| 1 | Static colored overlay (tile-based) | ✅ Current |
-| 2 | Smooth time animation (dual-layer crossfade) | Planned |
-| 3 | Custom vtm Layer (GPU interpolation + particles) | Planned |
-| 4 | Wind barbs, isobars, cursor readout | Planned |
-| 5 | On-device GRIB parsing (JGribX + jj2000) | Planned |
-| 6 | Polish, performance, reanimated bearing/tilt | Planned |
+Planned: time animation, values at a point, wind barbs, isobars and particles.
 
 ## License
 
