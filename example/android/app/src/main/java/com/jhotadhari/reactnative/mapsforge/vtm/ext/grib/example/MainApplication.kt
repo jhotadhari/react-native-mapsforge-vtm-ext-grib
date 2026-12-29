@@ -11,6 +11,7 @@ import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
+import java.io.File
 
 class MainApplication : Application(), ReactApplication {
 
@@ -34,9 +35,18 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    copySampleData()
     SoLoader.init(this, OpenSourceMergedSoMapping)
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       load()
+    }
+  }
+
+  /** Makes the sample data available as a file, see DATA_FILE in App.tsx. */
+  private fun copySampleData() {
+    val name = "sample-wind.json"
+    assets.open(name).use { input ->
+      File(filesDir, name).outputStream().use { output -> input.copyTo(output) }
     }
   }
 }

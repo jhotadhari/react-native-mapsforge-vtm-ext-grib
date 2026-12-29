@@ -25,7 +25,7 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 
 ## Features
 
-- Colored grid overlay from pre-processed JSON weather data
+- Colored grid overlay from pre-processed JSON weather data, from a URL or from a file on the device
 - 6 built-in color ramps: `temperature`, `wind`, `pressure`, `rainfall`, `waves`, `grayscale`
 - Per-pixel bilinear interpolation from the source grid
 - Zoom-level bounds (`zoomMin`/`zoomMax`, `enabledZoomMin`/`enabledZoomMax`)
@@ -34,7 +34,17 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 
 ## JSON Data Format
 
-The `dataUrl` should point to a JSON file with this structure:
+`dataUrl` is one of:
+
+- a URL: `https://…` or `http://…`
+- a file on the device: an absolute path (`/…`), `file://…` or `content://…`. The app needs access to it.
+
+All time steps are kept in memory after the first load, up to 32 MB. A file that was replaced is read again when the
+layer is created the next time. URLs and `content://` are not checked for changes.
+
+The `parameter` prop is only a label, it doesn't select data.
+
+`dataUrl` should point to a JSON file with this structure:
 
 ```json
 {
@@ -77,10 +87,12 @@ git clone https://github.com/jhotadhari/react-native-mapsforge-vtm-ext-grib
 cd react-native-mapsforge-vtm-ext-grib
 yarn install
 
-# Build and run it on a connected device:
+# Build the library (again after every change in src/), then the example on a connected device:
+yarn prepare
 yarn example android
 
-# Serve sample weather data for the example:
+# The example shows sample data from a file. To try a URL, serve the same data:
+adb reverse tcp:8000 tcp:8000
 cd example/data && python3 -m http.server 8000
 ```
 

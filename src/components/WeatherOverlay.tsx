@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 
 /**
  * Internal dependencies
@@ -100,6 +100,16 @@ const WeatherOverlay = ({
 
 	useSceneUuidBinding(anchorUid, uuid);
 
+	const uuidRef = useRef(uuid);
+	uuidRef.current = uuid;
+	// Their identity changes with onError. As refs they don't re-run the effect
+	// below: with an inline onError, every render would create a new layer, and
+	// a failing load could repeat endlessly.
+	const triggerRemoveRef = useRef(triggerRemove);
+	triggerRemoveRef.current = triggerRemove;
+	const triggerCreateRef = useRef(triggerCreate);
+	triggerCreateRef.current = triggerCreate;
+
 	// Update enabledZoomMin/enabledZoomMax in place.
 	useEffect(() => {
 		if (nativeNodeHandle && uuid) {
@@ -143,14 +153,22 @@ const WeatherOverlay = ({
 	]);
 
 	// Recreate on these prop changes (baked into native construction).
-	// timeIndex is included here because changing it requires a fresh data
-	// fetch and tile source — same as dataUrl or parameter changes.
+	// timeIndex is included here because changing it requires another grid
+	// and tile source — same as dataUrl or parameter changes.
+	// The first create is done by useNativeLayerLifecycle.
 	useEffect(() => {
-		triggerRemove({ triggerOnRemove: false }).then((success) => {
-			if (success) {
-				triggerCreate({
-					triggerOnCreate: false,
-					triggerOnChange: true,
+		if (!dataUrl) {
+			return; // See the effect below.
+		}
+		// false: the last create is still loading, or it failed (e.g. a wrong
+		// path). There is nothing to remove then, but the new props still need
+		// a layer. If the old create finishes later, the lifecycle discards it.
+		const isPendingOrFailed = uuidRef.current === false;
+		triggerRemoveRef.current({ triggerOnRemove: false }).then((success) => {
+			if (success || isPendingOrFailed) {
+				triggerCreateRef.current({
+					triggerOnCreate: isPendingOrFailed,
+					triggerOnChange: !isPendingOrFailed,
 				});
 			}
 		});
@@ -161,9 +179,15 @@ const WeatherOverlay = ({
 		colorMap,
 		zoomMin,
 		zoomMax,
-		triggerRemove,
-		triggerCreate,
 	]);
+
+	// Remove the layer when there is no dataUrl any more. Depends on uuid too:
+	// a load that was running at that moment still ends with a layer.
+	useEffect(() => {
+		if (!dataUrl && uuid) {
+			triggerRemoveRef.current({ triggerOnRemove: false });
+		}
+	}, [dataUrl, uuid]);
 
 	return anchorElement;
 };

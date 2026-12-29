@@ -55,9 +55,9 @@ layer-type extension (traffic, thermal, radar) would use these same hooks.
 JS (React)                              Native (Java)
 ──────────                              ──────────────
 <WeatherOverlay
-  dataUrl="https://..."           →     WeatherOverlay.java
-  parameter="WIND"                       ├─ fetch JSON via HTTP
-  timeIndex={0}                          ├─ parse to WeatherGridData
+  dataUrl="https://..." or "/..." →     WeatherOverlay.java
+  parameter="WIND"                       ├─ WeatherGridLoader: open URL or file
+  timeIndex={0}                          ├─ parse to WeatherGridData (cached)
   colorMap="wind"                        ├─ create WeatherTileSource
   opacity={0.7}                          ├─ wrap in BitmapTileLayer
 />                                       └─ addLayerAsync(layer) → MapMutationQueue
@@ -92,8 +92,8 @@ This library inherits the parent's threading model:
   calls `layers().add/remove` and batch-level `updateMap()`
 - `WeatherTileDataSource.query()` runs on vtm's **tile worker thread** (background)
 - `WeatherOverlay.java` module methods run on the **native modules thread** (TurboModule)
-- `fetchAndParseGridData()` runs on the native modules thread — blocks until HTTP completes
-  (acceptable for initial load; should move to a background thread for large files)
+- `WeatherGridLoader` (reading, parsing, cache) runs in the background: one thread for URLs, one for
+  local files. `createLayer` then continues on the native modules thread
 
 ### Java package layout
 
@@ -102,6 +102,10 @@ android/src/main/java/com/jhotadhari/reactnative/mapsforge/vtm/ext/grib/
   ExtGribPackage.java           — ReactPackage, registers WeatherOverlay module
   modules/
     WeatherOverlay.java         — TurboModule: createLayer, removeLayer, setOpacity, etc.
+  data/
+    WeatherGridLoader.java      — opens a URL or file, keeps parsed time steps in memory
+    WeatherGridReader.java      — streaming JSON parser, checks the grid size
+    WeatherDataset.java         — the time steps of one file
   tiles/
     WeatherTileSource.java      — extends TileSource (direct, not UrlTileSource)
     WeatherTileDataSource.java  — implements ITileDataSource, per-tile bitmap render
