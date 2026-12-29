@@ -2,18 +2,22 @@ package com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.modules;
 
 import androidx.annotation.NonNull;
 
+import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.WritableMap;
 
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.NativeWeatherOverlaySpec;
 
 import org.oscim.android.MapView;
+import org.oscim.layers.Layer;
 import org.oscim.layers.tile.bitmap.BitmapTileLayer;
 
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.data.WeatherGridLoader;
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.tiles.WeatherGridData;
+import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.tiles.WeatherTileLayer;
 import com.jhotadhari.reactnative.mapsforge.vtm.ext.grib.tiles.WeatherTileSource;
 
 import java.util.HashMap;
@@ -146,7 +150,7 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
             }
 
             // Create the bitmap tile layer.
-            BitmapTileLayer layer = new BitmapTileLayer(
+            WeatherTileLayer layer = new WeatherTileLayer(
                 mapView.map(), tileSource, opacity
             );
 
@@ -242,6 +246,51 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
                     Utils.promiseReject(promise, e.getMessage());
                 }
             });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Utils.promiseReject(promise, e.getMessage());
+        }
+    }
+
+    /**
+     * Resolves with the value and its unit. The value is null where the grid has
+     * no data. Resolves with null if the layer is not on the map (any more).
+     */
+    @ReactMethod
+    public void getValueAt(ReadableMap params, Promise promise) {
+        try {
+            if (!Utils.rMapHasKey(params, "uuid")
+                || !Utils.rMapHasKey(params, "nativeNodeHandle")) {
+                Utils.promiseReject(promise, "Undefined uuid or nativeNodeHandle");
+                return;
+            }
+            if (!Utils.rMapHasKey(params, "lng") || !Utils.rMapHasKey(params, "lat")) {
+                Utils.promiseReject(promise, "Undefined lng or lat");
+                return;
+            }
+
+            // Safe on this thread: the layers are in a concurrent map, and the
+            // grid is immutable.
+            Layer layer = LayerHelper.getLayer(
+                params.getInt("nativeNodeHandle"), params.getString("uuid")
+            );
+            if (!(layer instanceof WeatherTileLayer)) {
+                promise.resolve(null);
+                return;
+            }
+
+            WeatherGridData grid = ((WeatherTileLayer) layer).getGridData();
+            float value = grid.getValueAt(params.getDouble("lat"), params.getDouble("lng"));
+
+            WritableMap result = Arguments.createMap();
+            if (Float.isNaN(value)) {
+                result.putNull("value");
+            } else {
+                result.putDouble("value", value);
+            }
+            result.putString("unit", grid.unit);
+            promise.resolve(result);
 
         } catch (Exception e) {
             e.printStackTrace();

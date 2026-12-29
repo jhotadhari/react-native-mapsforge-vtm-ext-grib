@@ -49,6 +49,34 @@ export interface WeatherMetadata {
 }
 
 /**
+ * The value of a weather layer at one place.
+ */
+export interface WeatherValue {
+	/**
+	 * Interpolated between the surrounding grid points. `null` = no data:
+	 * outside the grid, or next to a missing value.
+	 */
+	value: number | null;
+	/** The unit from the weather data, e.g. "m/s". Empty if it has none. */
+	unit: string;
+}
+
+/**
+ * What a `ref` on `<WeatherOverlay>` gives access to.
+ */
+export interface WeatherOverlayRef {
+	/**
+	 * Reads the value of the time step that is on the map, also where the layer
+	 * is hidden because of the zoom level.
+	 *
+	 * Resolves with `null` while there is no layer: the data is still loading,
+	 * it failed to load, or the layer is being recreated for another
+	 * `timeIndex`.
+	 */
+	getValueAt(lng: number, lat: number): Promise<WeatherValue | null>;
+}
+
+/**
  * Built-in color ramp identifiers.
  */
 export type ColorMapName =

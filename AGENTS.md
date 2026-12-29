@@ -59,7 +59,7 @@ JS (React)                              Native (Java)
   parameter="WIND"                       ├─ WeatherGridLoader: open URL or file
   timeIndex={0}                          ├─ parse to WeatherGridData (cached)
   colorMap="wind"                        ├─ create WeatherTileSource
-  opacity={0.7}                          ├─ wrap in BitmapTileLayer
+  opacity={0.7}                          ├─ wrap in WeatherTileLayer (a BitmapTileLayer)
 />                                       └─ addLayerAsync(layer) → MapMutationQueue
 ```
 
@@ -101,12 +101,13 @@ This library inherits the parent's threading model:
 android/src/main/java/com/jhotadhari/reactnative/mapsforge/vtm/ext/grib/
   ExtGribPackage.java           — ReactPackage, registers WeatherOverlay module
   modules/
-    WeatherOverlay.java         — TurboModule: createLayer, removeLayer, setOpacity, etc.
+    WeatherOverlay.java         — TurboModule: createLayer, removeLayer, setOpacity, getValueAt, etc.
   data/
     WeatherGridLoader.java      — opens a URL or file, keeps parsed time steps in memory
     WeatherGridReader.java      — streaming JSON parser, checks the grid size
     WeatherDataset.java         — the time steps of one file
   tiles/
+    WeatherTileLayer.java       — BitmapTileLayer that knows its grid, for getValueAt
     WeatherTileSource.java      — extends TileSource (direct, not UrlTileSource)
     WeatherTileDataSource.java  — implements ITileDataSource, per-tile bitmap render
     WeatherGridData.java        — immutable in-memory grid with bilinear getValueAt()
@@ -184,4 +185,4 @@ automatically since it uses the parent's `useMapPosition`.
 See `DECISIONS.md` for what is decided. The biggest gaps:
 - Time animation uses the reanimated hook but doesn't wire it to dual-layer crossfade
 - No custom vtm `Layer` subclass — tile-based only
-- No wind particles, barbs, contours, or cursor readout
+- No wind particles, barbs, or contours

@@ -12,6 +12,8 @@ export type { WeatherOverlayProps } from './NativeModules/NativeWeatherOverlay';
 export type {
 	WeatherGrid,
 	WeatherMetadata,
+	WeatherOverlayRef,
+	WeatherValue,
 	ColorMapName,
 	ResponseBase,
 	ErrorBase,

@@ -31,6 +31,32 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 - Zoom-level bounds (`zoomMin`/`zoomMax`, `enabledZoomMin`/`enabledZoomMax`)
 - Layer opacity control
 - Time step selection
+- The value at a point, for example at a tap
+
+## Value at a point
+
+A `ref` on `<WeatherOverlay>` reads the value at a place:
+
+```tsx
+import { WeatherOverlay, type WeatherOverlayRef } from 'react-native-mapsforge-vtm-ext-grib';
+
+const windRef = useRef<WeatherOverlayRef>(null);
+
+<MapContainer
+  onTap={async ({ nativeEvent: { lng, lat } }) => {
+    const wind = await windRef.current?.getValueAt(lng, lat);
+    // { value: 3.4, unit: 'm/s' }
+  }}
+>
+  <WeatherOverlay ref={windRef} dataUrl="https://weather.example.com/wind.json" />
+</MapContainer>
+```
+
+- `value` is interpolated between the grid points, like the colors, and not rounded. It is `null` where there is no
+  data: outside the grid, or next to a missing value.
+- The result is `null` instead of an object while there is no layer: the data is still loading, it failed to load, or
+  the layer is being recreated for another `timeIndex`.
+- A layer has one parameter. For several, give each layer its own `ref` and ask all of them.
 
 ## JSON Data Format
 
@@ -115,7 +141,7 @@ WeatherGridData (in-memory)
 
 ## Roadmap
 
-Planned: time animation, values at a point, wind barbs, isobars and particles.
+Planned: time animation, wind barbs, isobars and particles.
 
 ## License
 

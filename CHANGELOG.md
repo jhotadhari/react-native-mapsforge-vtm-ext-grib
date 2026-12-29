@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Value at a point** — a `ref` on `<WeatherOverlay>` has `getValueAt(lng, lat)`, which returns the
+  value and its unit.
 - **Weather data from a file** — `dataUrl` also takes an absolute path, `file://` or `content://`.
 
 ### Changed
