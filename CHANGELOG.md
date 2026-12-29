@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`yarn install` in a fresh checkout** — the `postinstall` script failed when
+  `node_modules/react-native-mapsforge-vtm` did not exist yet.
+
 ## [0.2.0] - 2026-09-24
 
 ### Changed
