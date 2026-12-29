@@ -65,7 +65,7 @@ JS (React)                              Native (Java)
 
 ### Native side — custom TileSource (not a custom Layer)
 
-Phase 1 uses the **TileSource pattern** (proven by `HillshadingTileSource` in the parent library):
+The overlay uses the **TileSource pattern** (proven by `HillshadingTileSource` in the parent library):
 
 ```
 WeatherTileSource extends TileSource
@@ -82,9 +82,8 @@ WeatherTileSource extends TileSource
 Bitmap rendering is thread-safe because it only reads `WeatherGridData`, which is immutable
 after construction. No synchronization needed.
 
-**Phase 3 (planned) replaces this with `WeatherGridLayer extends org.oscim.layers.Layer`**
-for GPU-level interpolation and particle animation. The JS API (`<WeatherOverlay>`)
-stays identical — only the native backend changes.
+A custom vtm `Layer` may replace this later (see `DECISIONS.md`). The JS API
+(`<WeatherOverlay>`) stays identical — only the native backend would change.
 
 ### Threading
 
@@ -168,7 +167,7 @@ automatically since it uses the parent's `useMapPosition`.
 
 - **No real iOS implementation.** The `ios/` stub exists because codegen requires it, but
   there is no iOS rendering backend. All native code is under `android/`.
-- **JSON data format only for Phase 1.** On-device GRIB parsing (JGribX + jj2000) is Phase 5.
+- **JSON data format only.** The library doesn't parse GRIB (see `DECISIONS.md`).
 - **The parent library must be `react-native-mapsforge-vtm@^0.9.0`** — it exports the scene-model
   extension points (`MapHandleContext`, `useLayerAnchor`, `useSceneUuidBinding`,
   `useNativeLayerLifecycle`) and the fractional-zoom fix (`getZoom()` instead of `getZoomLevel()`
@@ -178,8 +177,7 @@ automatically since it uses the parent's `useMapPosition`.
 
 ## What's not here yet
 
-See `ROADMAP.md` for the full plan. The biggest gaps:
-- Time animation uses the reanimated hook but doesn't wire it to dual-layer crossfade (Phase 2)
-- No custom vtm `Layer` subclass — tile-based only (Phase 3)
-- No wind particles, barbs, contours, or cursor readout (Phase 4)
-- No on-device GRIB parsing — server-side JSON only (Phase 5)
+See `DECISIONS.md` for what is decided. The biggest gaps:
+- Time animation uses the reanimated hook but doesn't wire it to dual-layer crossfade
+- No custom vtm `Layer` subclass — tile-based only
+- No wind particles, barbs, contours, or cursor readout

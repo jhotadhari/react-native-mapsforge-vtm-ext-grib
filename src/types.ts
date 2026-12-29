@@ -17,8 +17,7 @@ export interface ErrorBase {
 
 /**
  * Represents one time step of gridded weather data.
- * This is the format produced by server-side GRIB to JSON conversion
- * (and later by on-device JGribX parsing).
+ * This is the format produced by server-side GRIB to JSON conversion.
  */
 export interface WeatherGrid {
 	/** UTC ISO timestamp e.g. "2026-07-03T00:00:00Z" */
