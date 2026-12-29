@@ -49,6 +49,7 @@ export type WeatherOverlayProps = {
 	 * file on the device (absolute path, `file://` or `content://`).
 	 */
 	dataUrl?: string;
+	/** Only a label. It doesn't select data: a file has one parameter. */
 	parameter?: string;
 	timeIndex?: number;
 	colorMap?: string;

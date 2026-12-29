@@ -45,6 +45,12 @@ final class WeatherGridReader {
         int ni;
         int nj;
         float[] values;
+        /** Why the step can't be used, null = it is valid. */
+        String error;
+
+        int valueCount() {
+            return values == null ? 0 : values.length;
+        }
     }
 
     /**
@@ -52,20 +58,19 @@ final class WeatherGridReader {
      * limit. The requested step is always kept, then the ones after it (an
      * animation needs them next), then the ones before it.
      *
-     * @param in                The JSON. The caller closes it.
-     * @param timeIndex         The requested time step.
-     * @param maxValues         Limit for the grid values of all steps together.
-     * @param fallbackParameter Used if the file doesn't name its parameter.
+     * @param in        The JSON. The caller closes it.
+     * @param timeIndex The requested time step.
+     * @param maxValues Limit for the grid values of all steps together.
      */
     static WeatherDataset read(
-        InputStream in, int timeIndex, long maxValues, String fallbackParameter
+        InputStream in, int timeIndex, long maxValues
     ) throws IOException {
         JsonReader reader = new JsonReader(
             new InputStreamReader(in, StandardCharsets.UTF_8)
         );
         reader.setLenient(true);
 
-        String parameter = fallbackParameter;
+        String parameter = "";
         String unit = "";
         List<Step> steps = null;
 
@@ -91,14 +96,16 @@ final class WeatherGridReader {
         }
 
         WeatherGridData[] grids = new WeatherGridData[steps.size()];
+        String[] errors = new String[steps.size()];
         for (int i = 0; i < grids.length; i++) {
             Step step = steps.get(i);
-            grids[i] = step == null ? null : new WeatherGridData(
+            errors[i] = step.error;
+            grids[i] = step.values == null ? null : new WeatherGridData(
                 step.minLat, step.maxLat, step.minLng, step.maxLng,
                 step.ni, step.nj, step.values, parameter, unit
             );
         }
-        return new WeatherDataset(grids);
+        return new WeatherDataset(grids, errors);
     }
 
     private static List<Step> readSteps(
@@ -111,28 +118,26 @@ final class WeatherGridReader {
         reader.beginArray();
         while (reader.hasNext()) {
             int index = steps.size();
-            Step step = readStep(reader, index);
-            kept += step.values.length;
+            Step step = readStep(reader);
+            kept += step.valueCount();
             steps.add(step);
 
             // Over the limit: drop the steps before the requested one first.
             while (kept > maxValues && oldest < Math.min(index, timeIndex)) {
-                kept -= steps.get(oldest).values.length;
-                steps.set(oldest++, null);
+                Step dropped = steps.get(oldest++);
+                kept -= dropped.valueCount();
+                dropped.values = null;
             }
             if (kept > maxValues && index != timeIndex) {
-                kept -= step.values.length;
-                steps.set(index, null);
-                if (oldest == index) {
-                    oldest++;
-                }
+                kept -= step.valueCount();
+                step.values = null;
             }
         }
         reader.endArray();
         return steps;
     }
 
-    private static Step readStep(JsonReader reader, int index) throws IOException {
+    private static Step readStep(JsonReader reader) throws IOException {
         Step step = new Step();
         reader.beginObject();
         while (reader.hasNext()) {
@@ -156,15 +161,14 @@ final class WeatherGridReader {
 
         if (Double.isNaN(step.minLat) || Double.isNaN(step.maxLat)
             || Double.isNaN(step.minLng) || Double.isNaN(step.maxLng)) {
-            throw new IOException("Time step " + index + " has no bounds");
+            step.error = "has no bounds";
+        } else if (step.ni < 1 || step.nj < 1
+            || step.valueCount() < (long) step.ni * step.nj) {
+            step.error = "has " + step.valueCount()
+                + " values, expected ni * nj = " + step.ni + " * " + step.nj;
         }
-        if (step.values == null || step.ni < 1 || step.nj < 1
-            || step.values.length != (long) step.ni * step.nj) {
-            throw new IOException(
-                "Time step " + index + " has "
-                    + (step.values == null ? 0 : step.values.length)
-                    + " values, expected ni * nj = " + step.ni + " * " + step.nj
-            );
+        if (step.error != null) {
+            step.values = null;
         }
         return step;
     }

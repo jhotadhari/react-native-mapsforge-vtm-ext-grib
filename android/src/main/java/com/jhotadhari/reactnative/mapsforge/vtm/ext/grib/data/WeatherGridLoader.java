@@ -18,7 +18,8 @@ import java.util.Map;
 
 /**
  * Loads weather grids from a URL or from a file on the device, and keeps the
- * parsed time steps in memory. Not thread-safe: use it from one thread.
+ * parsed time steps in memory. Thread-safe. Two threads that need the same
+ * source at the same time both read it.
  */
 public class WeatherGridLoader {
 
@@ -38,23 +39,30 @@ public class WeatherGridLoader {
     }
 
     /**
-     * @param source            http(s) URL, absolute path, file:// or content:// URI.
-     * @param timeIndex         The time step to return.
-     * @param fallbackParameter Used if the data doesn't name its parameter.
+     * @param source    http(s) URL, absolute path, file:// or content:// URI.
+     * @param timeIndex The time step to return.
      */
-    public WeatherGridData load(
-        String source, int timeIndex, String fallbackParameter
-    ) throws IOException {
+    public WeatherGridData load(String source, int timeIndex) throws IOException {
         String key = cacheKey(source);
-        WeatherDataset dataset = cache.get(key);
+        WeatherDataset dataset;
+        synchronized (cache) {
+            dataset = cache.get(key);
+        }
         WeatherGridData grid = dataset == null ? null : dataset.getStep(timeIndex);
         if (grid == null) {
-            dataset = read(source, timeIndex, fallbackParameter);
+            dataset = read(source, timeIndex);
+            synchronized (cache) {
+                cache.put(key, dataset);
+                trimCache(key);
+            }
             grid = dataset.getStep(timeIndex);
-            cache.put(key, dataset);
-            trimCache(key);
         }
         return grid;
+    }
+
+    /** Whether loading the source depends on a server, which may be slow. */
+    public static boolean isRemote(String source) {
+        return source.startsWith("http://") || source.startsWith("https://");
     }
 
     /** A file that was replaced is read again, so its age and size are part of the key. */
@@ -80,24 +88,20 @@ public class WeatherGridLoader {
         }
     }
 
-    private WeatherDataset read(
-        String source, int timeIndex, String fallbackParameter
-    ) throws IOException {
-        if (source.startsWith("http://") || source.startsWith("https://")) {
+    private WeatherDataset read(String source, int timeIndex) throws IOException {
+        if (isRemote(source)) {
             HttpURLConnection connection =
                 (HttpURLConnection) new URL(source).openConnection();
             connection.setConnectTimeout(HTTP_TIMEOUT_MS);
             connection.setReadTimeout(HTTP_TIMEOUT_MS);
             try (InputStream in = connection.getInputStream()) {
-                return WeatherGridReader.read(
-                    in, timeIndex, MAX_CACHED_VALUES, fallbackParameter);
+                return WeatherGridReader.read(in, timeIndex, MAX_CACHED_VALUES);
             } finally {
                 connection.disconnect();
             }
         }
         try (InputStream in = openLocal(source)) {
-            return WeatherGridReader.read(
-                in, timeIndex, MAX_CACHED_VALUES, fallbackParameter);
+            return WeatherGridReader.read(in, timeIndex, MAX_CACHED_VALUES);
         }
     }
 

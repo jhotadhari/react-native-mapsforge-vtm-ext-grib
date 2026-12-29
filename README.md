@@ -42,7 +42,9 @@ import { WeatherOverlay } from 'react-native-mapsforge-vtm-ext-grib';
 All time steps are kept in memory after the first load, up to 32 MB. A file that was replaced is read again when the
 layer is created the next time. URLs and `content://` are not checked for changes.
 
-It should point to a JSON file with this structure:
+The `parameter` prop is only a label, it doesn't select data.
+
+`dataUrl` should point to a JSON file with this structure:
 
 ```json
 {
@@ -89,8 +91,8 @@ yarn install
 yarn example android
 
 # The example shows sample data from a file. To try a URL, serve the same data:
-cd example/data && python3 -m http.server 8000
 adb reverse tcp:8000 tcp:8000
+cd example/data && python3 -m http.server 8000
 ```
 
 ## Documentation

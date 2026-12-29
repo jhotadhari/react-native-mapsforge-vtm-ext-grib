@@ -92,8 +92,8 @@ This library inherits the parent's threading model:
   calls `layers().add/remove` and batch-level `updateMap()`
 - `WeatherTileDataSource.query()` runs on vtm's **tile worker thread** (background)
 - `WeatherOverlay.java` module methods run on the **native modules thread** (TurboModule)
-- `WeatherGridLoader` (reading, parsing, cache) runs on one background thread of its own, it isn't
-  thread-safe. `createLayer` then continues on the native modules thread
+- `WeatherGridLoader` (reading, parsing, cache) runs in the background: one thread for URLs, one for
+  local files. `createLayer` then continues on the native modules thread
 
 ### Java package layout
 

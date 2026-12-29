@@ -31,9 +31,10 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
     private final LayerHelper layerHelper;
     private final LayerZoomBoundsHelper zoomBoundsHelper;
 
-    // Reads and parses weather data. One thread, because the loader isn't
-    // thread-safe, and so that layers with the same source read it only once.
-    private final ExecutorService loadExecutor = Executors.newSingleThreadExecutor();
+    // Read and parse weather data. One thread each, so that layers with the same
+    // source read it only once, and a slow server doesn't hold up local files.
+    private final ExecutorService remoteExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService localExecutor = Executors.newSingleThreadExecutor();
     private final WeatherGridLoader gridLoader;
 
     public WeatherOverlay(ReactApplicationContext reactContext) {
@@ -45,7 +46,8 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
 
     @Override
     public void invalidate() {
-        loadExecutor.shutdownNow();
+        remoteExecutor.shutdownNow();
+        localExecutor.shutdownNow();
         super.invalidate();
     }
 
@@ -105,9 +107,11 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
                 ? params.getInt("zoomMax") : (int) defaults.get("zoomMax");
 
             // Load in the background, then continue on this thread.
-            loadExecutor.execute(() -> {
+            ExecutorService executor = WeatherGridLoader.isRemote(dataUrl)
+                ? remoteExecutor : localExecutor;
+            executor.execute(() -> {
                 try {
-                    WeatherGridData gridData = gridLoader.load(dataUrl, timeIndex, parameter);
+                    WeatherGridData gridData = gridLoader.load(dataUrl, timeIndex);
                     WeatherTileSource tileSource = new WeatherTileSource(
                         zoomMin, zoomMax, gridData, parameter, timeIndex, colorMap
                     );
@@ -256,9 +260,9 @@ public class WeatherOverlay extends NativeWeatherOverlaySpec {
 
             // Time index changes are handled by the JS side via the
             // remove+create pattern in WeatherOverlay's recreate useEffect
-            // (timeIndex is in its dependency array). The recreate path
-            // fetches fresh data with the correct cache key and creates a
-            // new WeatherTileSource. This method exists for API symmetry
+            // (timeIndex is in its dependency array). The recreate path gets
+            // the other time step, usually from memory, and creates a new
+            // WeatherTileSource. This method exists for API symmetry
             // and future in-place interpolation support.
             promise.resolve(params.getString("uuid"));
 
