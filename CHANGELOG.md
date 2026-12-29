@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`react-native-mapsforge-vtm` peer dependency bumped to `^0.11.0`** (breaking).
+
 ### Fixed
 
 - **vtm is no longer bundled** — the extension brought its own vtm 0.29.0 into the
