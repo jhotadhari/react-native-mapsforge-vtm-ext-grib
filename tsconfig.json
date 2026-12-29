@@ -2,13 +2,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "react-native-mapsforge-vtm-ext-grib": ["./src/index"],
-      "react-native-mapsforge-vtm": [
-        "../react-native-mapsforge-vtm/lib/typescript/src/index.d.ts"
-      ],
-      "react-native-mapsforge-vtm/reanimated": [
-        "../react-native-mapsforge-vtm/lib/typescript/src/reanimated/index.d.ts"
-      ]
+      "react-native-mapsforge-vtm-ext-grib": ["./src/index"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
